@@ -71,6 +71,7 @@ const eventLinkFixed = "link-fixed"
 const defaultTimeoutRoleName = "Shadow Realm"
 const shootCritChance = 0.05
 const shootMisfireChance = 0.2
+const shootEveryoneEvacuationSuccessfulChance = 0.25
 const timeoutDurationWhenShot = 4 * time.Minute
 const timeoutDurationWhenCritShot = 15 * time.Minute
 const timeoutDurationWhenMisfire = 8 * time.Minute

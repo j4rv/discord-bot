@@ -236,6 +236,17 @@ func shootEveryone(ds *discordgo.Session, channelID, guildID string, shooter *di
 
 	ds.ChannelMessageSend(channelID, shootEveryoneResponses[rand.Intn(len(shootEveryoneResponses))])
 
+	// Evacuation event chance
+	if rand.Float32() <= shootEveryoneEvacuationSuccessfulChance {
+		ds.ChannelMessageSend(channelID, fmt.Sprintf("%s tried to shoot everyone here...", shooter.Mention()))
+		ds.ChannelMessageSend(channelID, "But everyone evacuated in time!")
+		if err := ds.GuildMemberRoleAdd(guildID, shooter.User.ID, timeoutRoleID); err == nil {
+			ds.ChannelMessageSend(channelID, fmt.Sprintf("And %s got captured by the mod police!! What a loser :3c", shooter.Mention()))
+			shadowRealmUser(ds, guildID, shooter.User.ID, timeoutDurationWhenEveryoneShooter)
+		}
+		return nil
+	}
+
 	activeUsers, err := activeChannelMembers(ds, channelID, false)
 	if err != nil {
 		return fmt.Errorf("could not fetch active users: %w", err)

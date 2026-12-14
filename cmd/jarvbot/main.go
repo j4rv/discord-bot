@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"net/http"
-	_ "net/http/pprof"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/jmoiron/sqlx"
@@ -28,13 +27,9 @@ var noSlashCommands bool
 var eventServer string
 
 var abortChannel chan os.Signal
+var eventHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
 func main() {
-	// for pprof
-	// go func() {
-	// 	   log.Println(http.ListenAndServe("127.0.0.1:6060", nil))
-	// }()
-
 	initFlags()
 	initDB()
 	ds := initDiscordSession()
@@ -375,7 +370,7 @@ func sendEvent(event, context string) error {
 		return err
 	}
 
-	resp, err := http.Post(eventServer, "application/json", bytes.NewReader(body))
+	resp, err := eventHTTPClient.Post(eventServer, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}

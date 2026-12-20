@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// TODO make this a config file
-
 var dbFilename = "db.sqlite"
 
 var errNotFound = errors.New("not found")
@@ -22,14 +20,14 @@ var maxServerUserMods = 15
 
 const discordMaxMessageLength = 2000
 const avatarTargetSize = "1024"
-const maxInputImagePixels = 8_000_000
+const maxInputImagePixels = 2_000_000
 const maxInputImageSizeBytes = 20 * 1024 * 1024
 
 const cleanStateMessagesCRON = "0 * * * *"
 const stateMessageMaxLifetime = 2 * 24 * time.Hour
 const maxMessageCount = 100
 const expensiveOperationCooldown = 15 * time.Second
-const commandCooldown = time.Minute * 15
+const commandCooldown = time.Minute * 5
 
 // https://discord.com/branding
 const colorBlue = 0x5865F2
@@ -117,9 +115,10 @@ const buttonCustomIdSeparator = ";"
 const backupCRON = "0 0 * * 1"
 const dailyCheckInReminderCRON = "CRON_TZ=Asia/Shanghai 0 0 * * *"
 const dailyCheckInReminderMessage = `Remember to do the Daily Check-In!
-- [Genshin Impact](https://webstatic-sea.mihoyo.com/ys/event/signin-sea/index.html?act_id=e202102251931481)
-- [Honkai: Star Rail](https://act.hoyolab.com/bbs/event/signin/hkrpg/index.html?act_id=e202303301540311)
-- [Zenless Zone Zero](https://act.hoyolab.com/bbs/event/signin/zzz/e202406031448091.html?act_id=e202406031448091)
+- [Genshin Impact](https://webstatic-sea.mihoyo.com/ys/event/signin-sea/index.html)
+- [Honkai: Star Rail](https://act.hoyolab.com/bbs/event/signin/hkrpg/index.html)
+- [Zenless Zone Zero](https://act.hoyolab.com/bbs/event/signin/zzz/e202406031448091.html)
+- [Petit Planet](https://act.hoyolab.com/planet/mx-community/signin/index.html)
 Use !mihoyodailycheckinstop if you want to stop these reminders.`
 const parametricReminderCRON = "0 * * * *"
 const parametricReminderMessage = "Remember to use the Parametric Transformer!\nI will remind you again in 7 days.\nUse !parametrictransformerstop if you want to stop these reminders."

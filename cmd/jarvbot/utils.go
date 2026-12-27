@@ -102,18 +102,25 @@ var badEmbedDomainReplacements = map[*regexp.Regexp]string{
 	regexp.MustCompile(`\b(?:https?://)?(?:www\.)?pixiv\.net\b`):         "https://phixiv.net",
 	regexp.MustCompile(`\b(?:https?://)?(?:www\.)?bilibili\.com\b`):      "https://vxbilibili.com",
 	regexp.MustCompile(`\b(?:https?://)?(?:www\.)?reddit\.com\b`):        "https://rxddit.com",
+	regexp.MustCompile(`\b(?:https?://)?(?:www\.)?tiktok\.com\b`):        "https://tnktok.com",
 }
 
-var trackingParamsByDomain = map[string][]string{
-	"twitter.com":       {"t", "s", "a"},
-	"x.com":             {"t", "s", "a"},
-	"youtu.be":          {"si", "is", "pp"},
-	"youtube.com":       {"si", "is", "pp"},
-	"music.youtube.com": {"si", "is", "pp"},
-	"open.spotify.com":  {"si", "is", "pp"},
-	"bilibili.com":      {"vd_source", "spm_id_from", "share_source"},
-	"reddit.com":        {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "context", "share_id"},
-	"*":                 {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid", "igshid"},
+var trackingParamsByDomain = map[string][]*regexp.Regexp{
+	"twitter.com": {
+		regexp.MustCompile(`^(?:t|s|a)$`),
+		regexp.MustCompile(`^[A-Z0-9]{2}$`),
+	},
+	"x.com": {
+		regexp.MustCompile(`^(?:t|s|a)$`),
+		regexp.MustCompile(`^[A-Z0-9]{2}$`),
+	},
+	"youtu.be":          {regexp.MustCompile(`^(?:si|is|pp)$`)},
+	"youtube.com":       {regexp.MustCompile(`^(?:si|is|pp)$`)},
+	"music.youtube.com": {regexp.MustCompile(`^(?:si|is|pp)$`)},
+	"open.spotify.com":  {regexp.MustCompile(`^(?:si|is|pp)$`)},
+	"bilibili.com":      {regexp.MustCompile(`^(?:vd_source|spm_id_from|share_source)$`)},
+	"reddit.com":        {regexp.MustCompile(`^(?:utm_source|utm_medium|utm_campaign|utm_term|utm_content|context|share_id)$`)},
+	"*":                 {regexp.MustCompile(`^(?:utm_source|utm_medium|utm_campaign|utm_term|utm_content|fbclid|gclid|igshid)$`)},
 }
 
 func sanitizeURL(raw string) string {
@@ -139,16 +146,23 @@ func sanitizeURL(raw string) string {
 	}
 
 	// remove the query param trackers
-	paramsToRemove := make([]string, 0)
-	if perDomain, ok := trackingParamsByDomain[strings.ToLower(ogHost)]; ok {
+	paramsToRemove := make([]*regexp.Regexp, 0)
+	if perDomain, ok := trackingParamsByDomain[ogHost]; ok {
 		paramsToRemove = append(paramsToRemove, perDomain...)
 	}
 	paramsToRemove = append(paramsToRemove, trackingParamsByDomain["*"]...)
 
 	q := inputUrl.Query()
-	for _, p := range paramsToRemove {
-		q.Del(p)
+
+	for param := range q {
+		for _, pattern := range paramsToRemove {
+			if pattern.MatchString(param) {
+				q.Del(param)
+				break
+			}
+		}
 	}
+
 	inputUrl.RawQuery = q.Encode()
 
 	return inputUrl.String()

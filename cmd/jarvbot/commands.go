@@ -29,8 +29,12 @@ var commandPrefixOptionalAsteriskRegex = regexp.MustCompile(`^!\w*\*?\s*`)
 var commandPrefixRegex = regexp.MustCompile(`^!\w+\s*`)
 var commandWithTwoArguments = regexp.MustCompile(`^!\w+\s*(\(.{1,36}\))\s*(\(.{1,36}\))`)
 var commandWithMention = regexp.MustCompile(`^!\w+\s*<@!?(\d+)>`)
+
+const twitterURLPattern = `https?://(?:www\.)?(?:twitter|x)\.com/\S+`
+
+var twitterURLRegex = regexp.MustCompile(`^` + twitterURLPattern)
 var supportedDomainsRegex = regexp.MustCompile(
-	`\bhttps?:\/\/(?:www\.)?(?:twitter|x)\.com\/\S+` +
+	`\b` + twitterURLPattern +
 		`|\bhttps?:\/\/(?:www\.)?pixiv\.net\/\S+` +
 		`|\bhttps?:\/\/(?:(?:www\.|music\.)?youtube\.com|youtu\.be)\/\S+` +
 		`|\bhttps?:\/\/(?:www\.)?bilibili\.com\/\S+` +
@@ -435,6 +439,32 @@ func answerFixBadEmbedLinks(ds *discordgo.Session, mc *discordgo.MessageCreate, 
 func processMessageWithBadEmbedLinks(ds *discordgo.Session, mc *discordgo.MessageCreate, ctx context.Context) {
 	currSetting, _ := serverDS.getServerProperty(mc.GuildID, serverPropFixBadEmbedLinks)
 	if currSetting != serverPropYes {
+		return
+	}
+
+	if links, hasTwitter, hasOther := twitterLinks(mc.Content); hasTwitter {
+		if len(links) == 0 || mc.Flags&discordgo.MessageFlagsSuppressEmbeds != 0 {
+			return
+		}
+		reply, err := ds.ChannelMessageSendComplex(mc.ChannelID, &discordgo.MessageSend{
+			Content:         strings.Join(links, "\n"),
+			Reference:       mc.Message.Reference(),
+			AllowedMentions: &discordgo.MessageAllowedMentions{},
+		})
+		if err != nil {
+			serverNotifyIfErr("processMessageWithBadEmbedLinks::reply", err, mc.GuildID, ds)
+			return
+		}
+		rememberMessageWithBadEmbedAuthor(ds, mc, reply)
+		sendEvent(eventLinkFixed, userString(mc.Author))
+
+		// Discord can only suppress all embeds on a message, including unrelated ones.
+		if !hasOther {
+			edit := discordgo.NewMessageEdit(mc.ChannelID, mc.ID)
+			edit.Flags = mc.Flags | discordgo.MessageFlagsSuppressEmbeds
+			_, err = ds.ChannelMessageEditComplex(edit)
+			serverNotifyIfErr("processMessageWithBadEmbedLinks::suppress", err, mc.GuildID, ds)
+		}
 		return
 	}
 

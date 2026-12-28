@@ -168,8 +168,29 @@ func sanitizeURL(raw string) string {
 	return inputUrl.String()
 }
 
+var urlRegex = regexp.MustCompile(`https?://[^\s~|<>]+`)
+
+func twitterLinks(content string) (links []string, hasTwitter, hasOther bool) {
+	for _, match := range urlRegex.FindAllStringIndex(content, -1) {
+		raw := content[match[0]:match[1]]
+		if !twitterURLRegex.MatchString(raw) {
+			hasOther = true
+			continue
+		}
+		hasTwitter = true
+		// Keep deliberately hidden links out of the public reply.
+		before := content[:match[0]]
+		if strings.HasSuffix(before, "<") || strings.Count(before, "||")%2 != 0 || strings.Count(before, "`")%2 != 0 {
+			continue
+		}
+		if fixed := sanitizeURL(raw); fixed != raw {
+			links = append(links, fixed)
+		}
+	}
+	return
+}
+
 func cleanMessageContent(content string) string {
-	urlRegex := regexp.MustCompile(`https?://[^\s~|<>]+`)
 	return urlRegex.ReplaceAllStringFunc(content, sanitizeURL)
 }
 
